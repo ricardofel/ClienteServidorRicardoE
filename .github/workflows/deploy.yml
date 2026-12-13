@@ -24,7 +24,8 @@ jobs:
       - name: Validar antes de deploy
         run: |
           echo "🔍 Validando código antes del deploy..."
-          find . -name "*.php" -not -path "./vendor/*" -exec php -l {} \;
+          # xargs devuelve error si algún archivo está roto ("find -exec" siempre terminaba bien)
+          find . -name "*.php" -not -path "./vendor/*" -print0 | xargs -0 -n1 php -l
       
       - name: Crear paquete de deploy
         run: |
