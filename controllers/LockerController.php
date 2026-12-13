@@ -134,6 +134,99 @@ class LockerController {
     }
     
     /**
+     * Maneja la petición GET del CLIENTE para mostrar el formulario de asignación
+     */
+    public function assign() {
+        $locker = $this->findAvailable($this->readId($_GET, 'id'));
+        
+        // SERVIDOR: Solo ofrece miembros activos que no tienen casillero
+        $members = $this->assignmentModel->getEligibleMembers();
+        $errors = [];
+        require_once __DIR__ . '/../views/lockers/assign.php';
+    }
+    
+    /**
+     * Maneja la petición POST del CLIENTE para asignar un casillero a un miembro
+     */
+    public function storeAssignment() {
+        $data = $this->readPost();
+        $locker = $this->findAvailable($this->readId($data, 'locker_id'));
+        $memberId = $this->readId($data, 'member_id');
+        
+        if (!$memberId) {
+            // SERVIDOR: Devuelve formulario con el error al CLIENTE
+            $errors = ['member_id' => 'Elige un miembro'];
+            $members = $this->assignmentModel->getEligibleMembers();
+            require_once __DIR__ . '/../views/lockers/assign.php';
+            return;
+        }
+        
+        // SERVIDOR: La base decide. Si alguien se adelantó, assign() devuelve false
+        if ($this->assignmentModel->assign($locker['id'], $memberId)) {
+            header('Location: /index.php?controller=locker&action=index&success=assigned');
+        } else {
+            header('Location: /index.php?controller=locker&action=index&error=unavailable');
+        }
+        exit;
+    }
+    
+    /**
+     * Maneja la petición POST del CLIENTE para liberar un casillero
+     */
+    public function release() {
+        $data = $this->readPost();
+        $id = $this->readId($data, 'id');
+        
+        if (!$id || !$this->lockerModel->getById($id)) {
+            header('Location: /index.php?controller=locker&action=index&error=not_found');
+        } elseif (!$this->assignmentModel->release($id)) {
+            header('Location: /index.php?controller=locker&action=index&error=not_occupied');
+        } else {
+            header('Location: /index.php?controller=locker&action=index&success=released');
+        }
+        exit;
+    }
+    
+    /**
+     * Maneja la petición GET del CLIENTE para ver quién ha usado un casillero
+     */
+    public function history() {
+        $id = $this->readId($_GET, 'id');
+        $locker = $id ? $this->lockerModel->getById($id) : false;
+        
+        if (!$locker) {
+            header('Location: /index.php?controller=locker&action=index&error=not_found');
+            exit;
+        }
+        
+        $assignments = $this->assignmentModel->getHistory($id);
+        require_once __DIR__ . '/../views/lockers/history.php';
+    }
+    
+    /**
+     * SERVIDOR: Busca un casillero que se pueda asignar
+     * Si no existe, está ocupado o en mantenimiento, regresa al CLIENTE a la lista
+     * 
+     * @param int|false $id ID del casillero
+     * @return array Datos del casillero
+     */
+    private function findAvailable($id) {
+        $locker = $id ? $this->lockerModel->getById($id) : false;
+        
+        if (!$locker) {
+            header('Location: /index.php?controller=locker&action=index&error=not_found');
+            exit;
+        }
+        
+        if ($locker['member_id'] || $locker['status'] !== 'active') {
+            header('Location: /index.php?controller=locker&action=index&error=unavailable');
+            exit;
+        }
+        
+        return $locker;
+    }
+    
+    /**
      * SERVIDOR: Valida los datos recibidos del CLIENTE
      * 
      * @param array $data Datos del formulario del CLIENTE

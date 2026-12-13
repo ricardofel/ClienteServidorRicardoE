@@ -39,7 +39,7 @@ services:
   # Escucha solo en localhost: desde el nodo cliente no se puede llegar a la base.
   base-datos:
     image: postgres:14
-    command: postgres -c listen_addresses=localhost
+    command: postgres -c listen_addresses=localhost -c timezone=America/Guayaquil
     network_mode: "service:servidor"
     depends_on:
       servidor:

@@ -28,7 +28,9 @@
                 $messages = [
                     'created' => 'Registro creado exitosamente',
                     'updated' => 'Registro actualizado exitosamente',
-                    'deleted' => 'Registro eliminado exitosamente'
+                    'deleted' => 'Registro eliminado exitosamente',
+                    'assigned' => 'Casillero asignado exitosamente',
+                    'released' => 'Casillero liberado exitosamente'
                 ];
                 echo $messages[$_GET['success']] ?? 'Operación exitosa';
                 ?>
@@ -41,7 +43,9 @@
                 $messages = [
                     'not_found' => 'Registro no encontrado',
                     'delete_failed' => 'Error al eliminar el registro',
-                    'occupied' => 'El casillero está ocupado. Primero hay que liberarlo'
+                    'occupied' => 'El casillero está ocupado. Primero hay que liberarlo',
+                    'unavailable' => 'El casillero o el miembro ya no está disponible. No se guardó la asignación',
+                    'not_occupied' => 'El casillero ya estaba libre'
                 ];
                 echo $messages[$_GET['error']] ?? 'Ha ocurrido un error';
                 ?>

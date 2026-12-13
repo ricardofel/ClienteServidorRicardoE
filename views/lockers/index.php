@@ -48,10 +48,22 @@ require_once __DIR__ . '/../layouts/header.php';
                     </td>
                     <td><?php echo htmlspecialchars($locker['member_name'] ?? '-'); ?></td>
                     <td class="actions-cell">
+                        <?php if ($locker['member_id']): ?>
+                            <!-- CLIENTE: Liberar también cambia datos, por eso va por POST con token -->
+                            <form method="POST" action="/index.php?controller=locker&action=release" class="form-inline"
+                                  onsubmit="return confirm('¿Está seguro de liberar este casillero?')">
+                                <input type="hidden" name="csrf_token" value="<?php echo htmlspecialchars(Csrf::token()); ?>">
+                                <input type="hidden" name="id" value="<?php echo htmlspecialchars($locker['id']); ?>">
+                                <button type="submit" class="btn btn-sm btn-primary">Liberar</button>
+                            </form>
+                        <?php elseif ($locker['status'] === 'active'): ?>
+                            <a href="/index.php?controller=locker&action=assign&id=<?php echo htmlspecialchars($locker['id']); ?>" class="btn btn-sm btn-primary">Asignar</a>
+                        <?php endif; ?>
+                        <a href="/index.php?controller=locker&action=history&id=<?php echo htmlspecialchars($locker['id']); ?>" class="btn btn-sm btn-secondary">Historial</a>
                         <a href="/index.php?controller=locker&action=edit&id=<?php echo htmlspecialchars($locker['id']); ?>" class="btn btn-sm btn-secondary">Editar</a>
                         <!-- CLIENTE: Eliminar cambia datos, por eso va en un formulario POST con token -->
                         <form method="POST" action="/index.php?controller=locker&action=delete" class="form-inline"
-                              onsubmit="return confirm('¿Está seguro de eliminar este casillero?')">
+                              onsubmit="return confirm('¿Está seguro de eliminar este casillero? También se borra su historial')">
                             <input type="hidden" name="csrf_token" value="<?php echo htmlspecialchars(Csrf::token()); ?>">
                             <input type="hidden" name="id" value="<?php echo htmlspecialchars($locker['id']); ?>">
                             <button type="submit" class="btn btn-sm btn-danger">Eliminar</button>
