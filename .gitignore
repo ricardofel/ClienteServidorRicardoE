@@ -1,5 +1,6 @@
 # Archivos de configuración con datos sensibles
 #config/database.php
+.env
 
 # Composer
 /vendor/
