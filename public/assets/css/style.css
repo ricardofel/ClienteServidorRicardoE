@@ -227,6 +227,11 @@ body {
     color: #92400e;
 }
 
+.badge-secondary {
+    background-color: #e2e8f0;
+    color: #334155;
+}
+
 /* Formularios - CLIENTE captura datos y los envía al SERVIDOR */
 .form {
     background-color: var(--bg-color);
@@ -284,6 +289,11 @@ body {
     display: flex;
     gap: 1rem;
     margin-top: 2rem;
+}
+
+/* Formularios de un solo botón dentro de una tabla */
+.form-inline {
+    display: inline-block;
 }
 
 /* Footer */
