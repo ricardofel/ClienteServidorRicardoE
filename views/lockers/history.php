@@ -27,7 +27,7 @@ require_once __DIR__ . '/../layouts/header.php';
         <?php else: ?>
             <?php foreach ($assignments as $assignment): ?>
                 <tr>
-                    <td><?php echo htmlspecialchars($assignment['member_name']); ?></td>
+                    <td><?php echo $assignment['member_name']; ?></td>
                     <td><?php echo htmlspecialchars(date('d/m/Y H:i', strtotime($assignment['assigned_at']))); ?></td>
                     <td>
                         <?php if ($assignment['released_at']): ?>

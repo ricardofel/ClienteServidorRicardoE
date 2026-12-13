@@ -32,7 +32,7 @@ class LockerAssignment {
                 SELECT l.id, m.id
                 FROM lockers l, members m
                 WHERE l.id = :locker_id AND l.status = 'active'
-                  AND m.id = :member_id AND m.status = 'active'
+                  AND m.id = :member_id
                 ON CONFLICT DO NOTHING";
         $stmt = $this->db->prepare($sql);
         $stmt->execute(['locker_id' => $lockerId, 'member_id' => $memberId]);
