@@ -69,3 +69,34 @@ INSERT INTO classes (name, instructor, schedule_time, schedule_days, capacity, d
     ('Pilates', 'Laura Sánchez', '10:00:00', 'Lunes, Miércoles, Viernes', 18, 'Clase de pilates para fortalecimiento')
 ON CONFLICT DO NOTHING;
 
+-- Tabla de Casilleros
+CREATE TABLE IF NOT EXISTS lockers (
+    id SERIAL PRIMARY KEY,
+    number VARCHAR(10) UNIQUE NOT NULL,
+    location VARCHAR(50) NOT NULL,
+    status VARCHAR(20) NOT NULL DEFAULT 'active' CHECK (status IN ('active', 'maintenance')),
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+-- Tabla de Asignaciones de Casilleros
+-- Un casillero está ocupado cuando tiene una asignación sin fecha de liberación (released_at vacío)
+CREATE TABLE IF NOT EXISTS locker_assignments (
+    id SERIAL PRIMARY KEY,
+    locker_id INTEGER NOT NULL REFERENCES lockers(id) ON DELETE CASCADE,
+    member_id INTEGER NOT NULL REFERENCES members(id) ON DELETE CASCADE,
+    assigned_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    released_at TIMESTAMP
+);
+
+-- Una sola asignación activa por casillero y por miembro
+CREATE UNIQUE INDEX IF NOT EXISTS uq_locker_active ON locker_assignments (locker_id) WHERE released_at IS NULL;
+CREATE UNIQUE INDEX IF NOT EXISTS uq_member_active ON locker_assignments (member_id) WHERE released_at IS NULL;
+
+-- Insertar datos de ejemplo para casilleros
+INSERT INTO lockers (number, location, status) VALUES
+    ('A-01', 'Vestuario de hombres', 'active'),
+    ('A-02', 'Vestuario de hombres', 'active'),
+    ('B-01', 'Vestuario de mujeres', 'active'),
+    ('B-02', 'Vestuario de mujeres', 'maintenance'),
+    ('C-01', 'Pasillo principal', 'active')
+ON CONFLICT (number) DO NOTHING;

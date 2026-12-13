@@ -58,6 +58,19 @@ services:
       timeout: 3s
       retries: 20
 
+  # Pruebas de los modelos. No arranca con el resto: docker compose run --rm --build pruebas
+  pruebas:
+    profiles: [pruebas]
+    build:
+      context: .
+      dockerfile: docker/servidor/Dockerfile
+      target: pruebas
+    environment: *conexion
+    network_mode: "service:servidor"
+    depends_on:
+      base-datos:
+        condition: service_healthy
+
 networks:
   red-gimnasio:
     ipam:

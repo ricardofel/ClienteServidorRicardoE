@@ -16,3 +16,13 @@ COPY controllers controllers
 COPY views views
 # Los estáticos se quedan en el nodo 1
 COPY public/index.php public/.htaccess public/
+
+# Solo para correr las pruebas: docker compose run --rm --build pruebas
+FROM aplicacion AS pruebas
+RUN apt-get update && apt-get install -y --no-install-recommends unzip && rm -rf /var/lib/apt/lists/*
+COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
+COPY composer.json ./
+RUN composer install --no-interaction --prefer-dist --no-progress
+COPY phpunit.xml.dist ./
+COPY tests tests
+CMD ["./vendor/bin/phpunit", "--testdox"]
