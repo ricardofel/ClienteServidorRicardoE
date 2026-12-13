@@ -294,6 +294,16 @@ body {
 /* Formularios de un solo botón dentro de una tabla */
 .form-inline {
     display: inline-block;
+    margin-right: 0.5rem;
+}
+
+.form-inline:last-child {
+    margin-right: 0;
+}
+
+.form-inline .btn {
+    font-family: inherit;
+    line-height: inherit;
 }
 
 /* Footer */
