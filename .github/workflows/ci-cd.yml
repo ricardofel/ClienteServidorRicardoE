@@ -27,7 +27,8 @@ jobs:
       - name: Verificar sintaxis PHP
         run: |
           echo "🔍 Verificando sintaxis PHP..."
-          find . -name "*.php" -not -path "./vendor/*" -exec php -l {} \;
+          # xargs devuelve error si algún archivo está roto ("find -exec" siempre terminaba bien)
+          find . -name "*.php" -not -path "./vendor/*" -print0 | xargs -0 -n1 php -l
       
       - name: Instalar PHP_CodeSniffer
         run: |
@@ -82,30 +83,54 @@ jobs:
       - name: Buscar vulnerabilidades conocidas
         run: |
           echo "🔒 Buscando patrones de seguridad comunes..."
-          # Buscar uso de funciones peligrosas
-          if grep -r "eval\|exec\|system\|shell_exec\|passthru" --include="*.php" .; then
-            echo "⚠️ Se encontraron funciones potencialmente peligrosas"
+          # Busca la función exacta: execute() y los métodos como $db->exec() no cuentan
+          # grep devuelve 1 solo cuando buscó bien y no encontró nada
+          resultado=0
+          grep -rnP --include="*.php" --exclude-dir=vendor \
+            '(?<![\w>:])(eval|exec|system|shell_exec|passthru)\s*\(' . || resultado=$?
+          if [ "$resultado" -ne 1 ]; then
+            echo "❌ Se encontraron funciones peligrosas (o falló la búsqueda)"
             exit 1
           fi
-        continue-on-error: true
+          echo "✅ No se encontraron funciones peligrosas"
       
       - name: Verificar uso de prepared statements
         run: |
           echo "🔒 Verificando uso de prepared statements..."
-          if grep -r "->query(" --include="*.php" models/ controllers/ | grep -v "prepare"; then
-            echo "⚠️ Se encontraron consultas sin prepared statements"
+          # Busca textos SQL que metan una variable, dentro de las comillas o pegada con un punto
+          SQL='(SELECT|INSERT|UPDATE|DELETE|FROM|WHERE|AND|OR|SET|VALUES|ORDER|LIMIT)'
+          DOBLES='"\s*'$SQL'\s[^"]*(\$|"\s*\.\s*\$)'
+          SIMPLES="'\\s*$SQL\\s[^']*'\\s*\\.\\s*\\$"
+          resultado=0
+          grep -rlzP --include="*.php" -e "(?i)$DOBLES|$SIMPLES" models/ controllers/ || resultado=$?
+          if [ "$resultado" -ne 1 ]; then
+            echo "❌ Hay consultas que meten variables en el SQL (o falló la búsqueda)"
             exit 1
           fi
-        continue-on-error: true
+          echo "✅ Ninguna consulta mete variables en el SQL"
       
       - name: Verificar sanitización de salidas
         run: |
           echo "🔒 Verificando sanitización de salidas..."
-          if grep -r "echo.*\$" --include="*.php" views/ | grep -v "htmlspecialchars"; then
-            echo "⚠️ Se encontraron salidas sin sanitizar"
+          # Variables que se imprimen sin htmlspecialchars(). Se descartan las que solo
+          # eligen entre dos textos fijos, como: echo $error ? 'error' : ''
+          buscar() {
+            grep -rnP --include="*.php" '(\becho\b|\bprint\b|<\?=)\s*+(?!htmlspecialchars\()[^;]*\$' "$@" \
+              | grep -vP "\? '[^']*' : '[^']*'"
+          }
+          
+          # Vistas que ya existían: solo avisa
+          if buscar views/ --exclude-dir=lockers; then
+            echo "::warning::Hay salidas sin htmlspecialchars() en vistas anteriores al módulo Casilleros"
+          fi
+          
+          # Vistas de Casilleros: bloquea
+          ls views/lockers/*.php
+          if buscar views/lockers/; then
+            echo "❌ Hay salidas sin sanitizar en el módulo Casilleros"
             exit 1
           fi
-        continue-on-error: true
+          echo "✅ Las vistas de Casilleros están sanitizadas"
 
   # Job 3: Pruebas de Base de Datos
   database-tests:
@@ -149,7 +174,8 @@ jobs:
         run: |
           # Ejecutar script SQL
           # El script usa CREATE TABLE IF NOT EXISTS, así que es seguro ejecutarlo múltiples veces
-          PGPASSWORD=postgres psql -h localhost -U postgres -d test_gimnasio_db -f database/schema.sql
+          # ON_ERROR_STOP hace que psql se detenga y falle en el primer error
+          PGPASSWORD=postgres psql -h localhost -U postgres -d test_gimnasio_db -v ON_ERROR_STOP=1 -f database/schema.sql
         env:
           PGHOST: localhost
           PGPORT: 5432
@@ -164,6 +190,11 @@ jobs:
             exit 1
           fi
           echo "✅ Se encontraron $TABLES tablas"
+          
+          # Si alguna de las dos tablas no existe, la conversión a regclass falla
+          PGPASSWORD=postgres psql -h localhost -U postgres -d test_gimnasio_db -v ON_ERROR_STOP=1 \
+            -c "SELECT 'lockers'::regclass, 'locker_assignments'::regclass;"
+          echo "✅ Existen las tablas de Casilleros"
       
       - name: Verificar estructura de tablas
         run: |
@@ -171,11 +202,36 @@ jobs:
           PGPASSWORD=postgres psql -h localhost -U postgres -d test_gimnasio_db -c "\d members"
           PGPASSWORD=postgres psql -h localhost -U postgres -d test_gimnasio_db -c "\d classes"
           PGPASSWORD=postgres psql -h localhost -U postgres -d test_gimnasio_db -c "\d payments"
+          PGPASSWORD=postgres psql -h localhost -U postgres -d test_gimnasio_db -c "\d lockers"
+          PGPASSWORD=postgres psql -h localhost -U postgres -d test_gimnasio_db -c "\d locker_assignments"
 
-  # Job 4: Pruebas Unitarias (si existen)
+  # Job 4: Pruebas Unitarias
   unit-tests:
     name: Unit Tests
     runs-on: ubuntu-latest
+    
+    services:
+      postgres:
+        image: postgres:14
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: test_gimnasio_db
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+        ports:
+          - 5432:5432
+    
+    # Base temporal que solo existe mientras corre este job
+    env:
+      DB_HOST: localhost
+      DB_PORT: 5432
+      DB_NAME: test_gimnasio_db
+      DB_USER: postgres
+      DB_PASS: postgres
     
     steps:
       - name: Checkout código
@@ -194,14 +250,13 @@ jobs:
             composer install --no-interaction --prefer-dist
           fi
       
+      - name: Preparar base de datos
+        run: |
+          PGPASSWORD="$DB_PASS" psql -h "$DB_HOST" -U "$DB_USER" -d "$DB_NAME" -v ON_ERROR_STOP=1 -f database/schema.sql
+      
       - name: Ejecutar pruebas PHPUnit
         run: |
-          if [ -f phpunit.xml ] || [ -f phpunit.xml.dist ]; then
-            ./vendor/bin/phpunit --coverage-text || true
-          else
-            echo "⚠️ No se encontró configuración de PHPUnit, saltando pruebas"
-          fi
-        continue-on-error: true
+          ./vendor/bin/phpunit --testdox --coverage-text
 
   # Job 5: Análisis de Dependencias
   dependency-check:
@@ -233,7 +288,7 @@ jobs:
   build:
     name: Build & Final Validation
     runs-on: ubuntu-latest
-    needs: [code-quality, security-scan, database-tests]
+    needs: [code-quality, security-scan, database-tests, unit-tests]
     
     steps:
       - name: Checkout código

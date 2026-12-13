@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<phpunit bootstrap="vendor/autoload.php" colors="true" failOnWarning="true" failOnRisky="true" cacheResult="false">
+    <testsuites>
+        <testsuite name="Casilleros">
+            <directory>tests</directory>
+        </testsuite>
+    </testsuites>
+    <coverage>
+        <include>
+            <file>models/Locker.php</file>
+            <file>models/LockerAssignment.php</file>
+        </include>
+    </coverage>
+</phpunit>

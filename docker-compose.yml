@@ -1,0 +1,81 @@
+# Dos nodos con IP propia: el cliente entrega los estáticos y el servidor procesa con PHP y PostgreSQL.
+# Uso: copiar .env.example como .env, poner una clave y ejecutar "docker compose up -d --build"
+name: gimnasio
+
+services:
+  # NODO 1: CLIENTE. Es el único que abre un puerto hacia el PC.
+  cliente:
+    build:
+      context: .
+      dockerfile: docker/cliente/Dockerfile
+    ports:
+      - "127.0.0.1:${PUERTO:-8080}:80"
+    networks:
+      red-gimnasio:
+        ipv4_address: 172.28.0.10
+    depends_on:
+      servidor:
+        condition: service_started
+      base-datos:
+        condition: service_healthy
+
+  # NODO 2: SERVIDOR. Solo se llega a él a través del cliente.
+  servidor:
+    build:
+      context: .
+      dockerfile: docker/servidor/Dockerfile
+      target: aplicacion
+    environment: &conexion
+      DB_HOST: localhost
+      DB_PORT: "5432"
+      DB_NAME: ${DB_NAME:-gimnasio_db}
+      DB_USER: ${DB_USER:-gimnasio_user}
+      DB_PASS: ${DB_PASS:?Falta DB_PASS. Copia .env.example como .env y escribe una clave}
+    networks:
+      red-gimnasio:
+        ipv4_address: 172.28.0.20
+
+  # PostgreSQL usa la misma red que "servidor", así que los dos forman un solo nodo con una sola IP.
+  # Escucha solo en localhost: desde el nodo cliente no se puede llegar a la base.
+  base-datos:
+    image: postgres:14
+    command: postgres -c listen_addresses=localhost -c timezone=America/Guayaquil
+    network_mode: "service:servidor"
+    depends_on:
+      servidor:
+        condition: service_started
+        restart: true
+    environment:
+      POSTGRES_DB: ${DB_NAME:-gimnasio_db}
+      POSTGRES_USER: ${DB_USER:-gimnasio_user}
+      POSTGRES_PASSWORD: ${DB_PASS:?Falta DB_PASS. Copia .env.example como .env y escribe una clave}
+    volumes:
+      - datos:/var/lib/postgresql/data
+      - ./database/schema.sql:/docker-entrypoint-initdb.d/schema.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h localhost -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  # Pruebas de los modelos. No arranca con el resto: docker compose run --rm --build pruebas
+  pruebas:
+    profiles: [pruebas]
+    build:
+      context: .
+      dockerfile: docker/servidor/Dockerfile
+      target: pruebas
+    environment: *conexion
+    network_mode: "service:servidor"
+    depends_on:
+      base-datos:
+        condition: service_healthy
+
+networks:
+  red-gimnasio:
+    ipam:
+      config:
+        - subnet: 172.28.0.0/24
+
+volumes:
+  datos:

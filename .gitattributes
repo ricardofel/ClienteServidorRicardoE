@@ -1,0 +1,2 @@
+# Estos archivos se copian a contenedores Linux
+docker/** text eol=lf

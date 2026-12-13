@@ -1,0 +1,841 @@
+{
+ "proyecto": {
+  "nombre": "Gimnasio - Módulo Casilleros",
+  "descripcion": "",
+  "idioma": "es"
+ },
+ "actores": [
+  {
+   "id": "admin",
+   "nombre": "Administrador",
+   "tipo": "humano"
+  }
+ ],
+ "casos_uso": [
+  {
+   "id": "CU-01",
+   "nombre": "Gestionar miembros",
+   "actores": [
+    "admin"
+   ]
+  },
+  {
+   "id": "CU-02",
+   "nombre": "Gestionar clases",
+   "actores": [
+    "admin"
+   ]
+  },
+  {
+   "id": "CU-03",
+   "nombre": "Registrar pagos",
+   "actores": [
+    "admin"
+   ]
+  },
+  {
+   "id": "CU-04",
+   "nombre": "Gestionar casilleros",
+   "actores": [
+    "admin"
+   ]
+  },
+  {
+   "id": "CU-05",
+   "nombre": "Consultar casilleros",
+   "actores": [
+    "admin"
+   ]
+  },
+  {
+   "id": "CU-06",
+   "nombre": "Registrar casillero",
+   "actores": [
+    "admin"
+   ]
+  },
+  {
+   "id": "CU-07",
+   "nombre": "Editar casillero",
+   "actores": [
+    "admin"
+   ],
+   "incluye": [
+    "CU-12"
+   ]
+  },
+  {
+   "id": "CU-08",
+   "nombre": "Eliminar casillero",
+   "actores": [
+    "admin"
+   ],
+   "incluye": [
+    "CU-12"
+   ]
+  },
+  {
+   "id": "CU-09",
+   "nombre": "Asignar casillero",
+   "actores": [
+    "admin"
+   ],
+   "incluye": [
+    "CU-12"
+   ]
+  },
+  {
+   "id": "CU-10",
+   "nombre": "Liberar casillero",
+   "actores": [
+    "admin"
+   ],
+   "incluye": [
+    "CU-12"
+   ]
+  },
+  {
+   "id": "CU-11",
+   "nombre": "Consultar historial",
+   "extiende": {
+    "caso": "CU-05",
+    "condicion": "el administrador pide ver quién usó el casillero"
+   }
+  },
+  {
+   "id": "CU-12",
+   "nombre": "Verificar ocupación del casillero"
+  }
+ ],
+ "clases": [
+  {
+   "id": "controlador",
+   "nombre": "ControladorCasillero",
+   "paquete": "Controladores",
+   "tipo": "clase",
+   "atributos": [
+    "- modeloCasillero: Casillero",
+    "- modeloAsignación: AsignaciónCasillero"
+   ],
+   "operaciones": [
+    "+ listar()",
+    "+ nuevo()",
+    "+ guardar()",
+    "+ editar()",
+    "+ actualizar()",
+    "+ eliminar()",
+    "+ asignar()",
+    "+ guardarAsignación()",
+    "+ liberar()",
+    "+ verHistorial()",
+    "- validar(datos, idExcluido): Lista"
+   ]
+  },
+  {
+   "id": "casillero",
+   "nombre": "Casillero",
+   "paquete": "Modelos",
+   "tipo": "clase",
+   "atributos": [
+    "- id: Entero",
+    "- número: Texto",
+    "- ubicación: Texto",
+    "- estado: Texto"
+   ],
+   "operaciones": [
+    "+ obtenerTodos(): Lista",
+    "+ obtenerPorId(id): Casillero",
+    "+ crear(datos): Entero",
+    "+ actualizar(id, datos): Booleano",
+    "+ eliminar(id): Booleano",
+    "+ existeNúmero(número, idExcluido): Booleano"
+   ]
+  },
+  {
+   "id": "asignacion",
+   "nombre": "AsignaciónCasillero",
+   "paquete": "Modelos",
+   "tipo": "clase",
+   "atributos": [
+    "- id: Entero",
+    "- fechaAsignación: Fecha",
+    "- fechaLiberación: Fecha"
+   ],
+   "operaciones": [
+    "+ asignar(idCasillero, idMiembro): Booleano",
+    "+ liberar(idCasillero): Booleano",
+    "+ obtenerHistorial(idCasillero): Lista",
+    "+ obtenerMiembrosDisponibles(): Lista"
+   ]
+  },
+  {
+   "id": "miembro",
+   "nombre": "Miembro",
+   "paquete": "Modelos",
+   "tipo": "clase",
+   "atributos": [
+    "- id: Entero",
+    "- nombre: Texto",
+    "- correo: Texto",
+    "- teléfono: Texto",
+    "- fechaRegistro: Fecha",
+    "- estado: Texto"
+   ],
+   "operaciones": [
+    "+ obtenerTodos(): Lista",
+    "+ obtenerPorId(id): Miembro",
+    "+ crear(datos): Entero",
+    "+ actualizar(id, datos): Booleano",
+    "+ eliminar(id): Booleano",
+    "+ existeCorreo(correo, idExcluido): Booleano"
+   ]
+  },
+  {
+   "id": "token",
+   "nombre": "TokenFormulario",
+   "paquete": "Configuración",
+   "tipo": "clase",
+   "atributos": [],
+   "operaciones": [
+    "+ generar(): Texto",
+    "+ verificar(token): Booleano"
+   ]
+  },
+  {
+   "id": "base-datos",
+   "nombre": "BaseDeDatos",
+   "paquete": "Configuración",
+   "tipo": "clase",
+   "atributos": [
+    "- instancia: BaseDeDatos",
+    "- conexión: PDO"
+   ],
+   "operaciones": [
+    "+ obtenerInstancia(): BaseDeDatos",
+    "+ obtenerConexión(): PDO"
+   ]
+  }
+ ],
+ "relaciones": [
+  {
+   "de": "controlador",
+   "a": "casillero",
+   "tipo": "asociacion",
+   "nombre": "usa",
+   "mult_de": "1",
+   "mult_a": "1"
+  },
+  {
+   "de": "controlador",
+   "a": "asignacion",
+   "tipo": "asociacion",
+   "nombre": "usa",
+   "mult_de": "1",
+   "mult_a": "1"
+  },
+  {
+   "de": "controlador",
+   "a": "token",
+   "tipo": "dependencia",
+   "nombre": "verifica"
+  },
+  {
+   "de": "asignacion",
+   "a": "casillero",
+   "tipo": "composicion",
+   "nombre": "",
+   "mult_de": "0..*",
+   "mult_a": "1"
+  },
+  {
+   "de": "asignacion",
+   "a": "miembro",
+   "tipo": "asociacion",
+   "nombre": "se asigna a",
+   "mult_de": "0..*",
+   "mult_a": "1"
+  },
+  {
+   "de": "casillero",
+   "a": "base-datos",
+   "tipo": "dependencia",
+   "nombre": ""
+  },
+  {
+   "de": "asignacion",
+   "a": "base-datos",
+   "tipo": "dependencia",
+   "nombre": ""
+  },
+  {
+   "de": "miembro",
+   "a": "base-datos",
+   "tipo": "dependencia",
+   "nombre": ""
+  }
+ ],
+ "estados": [],
+ "procesos": [
+  {
+   "id": "uso-casillero",
+   "nombre": "Asignar y liberar un casillero",
+   "carriles": [
+    "Administrador",
+    "Servidor PHP",
+    "PostgreSQL"
+   ],
+   "nodos": [
+    {
+     "id": "ini",
+     "tipo": "inicio",
+     "carril": "Administrador"
+    },
+    {
+     "id": "a1",
+     "tipo": "accion",
+     "nombre": "Abrir la lista de casilleros",
+     "carril": "Administrador"
+    },
+    {
+     "id": "s1",
+     "tipo": "accion",
+     "nombre": "Consultar casilleros y su ocupación",
+     "carril": "Servidor PHP"
+    },
+    {
+     "id": "a2",
+     "tipo": "accion",
+     "nombre": "Elegir un casillero",
+     "carril": "Administrador"
+    },
+    {
+     "id": "d1",
+     "tipo": "decision",
+     "nombre": "¿Estado?",
+     "carril": "Administrador"
+    },
+    {
+     "id": "fin-m",
+     "tipo": "fin",
+     "carril": "Administrador"
+    },
+    {
+     "id": "a3",
+     "tipo": "accion",
+     "nombre": "Elegir un miembro y confirmar",
+     "carril": "Administrador"
+    },
+    {
+     "id": "s2",
+     "tipo": "accion",
+     "nombre": "Validar token y datos de la asignación",
+     "carril": "Servidor PHP"
+    },
+    {
+     "id": "d2",
+     "tipo": "decision",
+     "nombre": "¿Válidos?",
+     "carril": "Servidor PHP"
+    },
+    {
+     "id": "e1",
+     "tipo": "accion",
+     "nombre": "Mostrar el error de validación",
+     "carril": "Servidor PHP"
+    },
+    {
+     "id": "b1",
+     "tipo": "accion",
+     "nombre": "Insertar la asignación activa",
+     "carril": "PostgreSQL"
+    },
+    {
+     "id": "d3",
+     "tipo": "decision",
+     "nombre": "¿Insertada?",
+     "carril": "PostgreSQL"
+    },
+    {
+     "id": "s3",
+     "tipo": "accion",
+     "nombre": "Mostrar casillero asignado",
+     "carril": "Servidor PHP"
+    },
+    {
+     "id": "e2",
+     "tipo": "accion",
+     "nombre": "Mostrar que ya no está disponible",
+     "carril": "Servidor PHP"
+    },
+    {
+     "id": "fin-a",
+     "tipo": "fin",
+     "carril": "Servidor PHP"
+    },
+    {
+     "id": "a4",
+     "tipo": "accion",
+     "nombre": "Confirmar la liberación",
+     "carril": "Administrador"
+    },
+    {
+     "id": "s4",
+     "tipo": "accion",
+     "nombre": "Procesar la liberación",
+     "carril": "Servidor PHP"
+    },
+    {
+     "id": "b2",
+     "tipo": "accion",
+     "nombre": "Registrar la fecha de liberación",
+     "carril": "PostgreSQL"
+    },
+    {
+     "id": "s5",
+     "tipo": "accion",
+     "nombre": "Mostrar casillero liberado",
+     "carril": "Servidor PHP"
+    },
+    {
+     "id": "fin-l",
+     "tipo": "fin",
+     "carril": "Servidor PHP"
+    }
+   ],
+   "flujos": [
+    {
+     "de": "ini",
+     "a": "a1"
+    },
+    {
+     "de": "a1",
+     "a": "s1"
+    },
+    {
+     "de": "s1",
+     "a": "a2"
+    },
+    {
+     "de": "a2",
+     "a": "d1"
+    },
+    {
+     "de": "d1",
+     "a": "a3",
+     "guarda": "[disponible]"
+    },
+    {
+     "de": "d1",
+     "a": "a4",
+     "guarda": "[ocupado]"
+    },
+    {
+     "de": "d1",
+     "a": "fin-m",
+     "guarda": "[en mantenimiento]"
+    },
+    {
+     "de": "a3",
+     "a": "s2"
+    },
+    {
+     "de": "s2",
+     "a": "d2"
+    },
+    {
+     "de": "d2",
+     "a": "b1",
+     "guarda": "[sí]"
+    },
+    {
+     "de": "d2",
+     "a": "e1",
+     "guarda": "[no]"
+    },
+    {
+     "de": "b1",
+     "a": "d3"
+    },
+    {
+     "de": "d3",
+     "a": "s3",
+     "guarda": "[sí]"
+    },
+    {
+     "de": "d3",
+     "a": "e2",
+     "guarda": "[no]"
+    },
+    {
+     "de": "e1",
+     "a": "fin-a"
+    },
+    {
+     "de": "s3",
+     "a": "fin-a"
+    },
+    {
+     "de": "e2",
+     "a": "fin-a"
+    },
+    {
+     "de": "a4",
+     "a": "s4"
+    },
+    {
+     "de": "s4",
+     "a": "b2"
+    },
+    {
+     "de": "b2",
+     "a": "s5"
+    },
+    {
+     "de": "s5",
+     "a": "fin-l"
+    }
+   ]
+  }
+ ],
+ "componentes": [],
+ "dependencias": [],
+ "despliegue": {
+  "nodos": [
+   {
+    "id": "pc",
+    "nombre": "PC anfitrión",
+    "estereotipo": "dispositivo"
+   },
+   {
+    "id": "nav",
+    "nombre": "Navegador web",
+    "estereotipo": "entorno de ejecución",
+    "en": "pc"
+   },
+   {
+    "id": "docker",
+    "nombre": "Docker, red 172.28.0.0/24",
+    "estereotipo": "entorno de ejecución",
+    "en": "pc"
+   },
+   {
+    "id": "n1",
+    "nombre": "Nodo 1: Cliente 172.28.0.10",
+    "estereotipo": "nodo",
+    "en": "docker"
+   },
+   {
+    "id": "c-cli",
+    "nombre": "cliente",
+    "estereotipo": "contenedor",
+    "en": "n1",
+    "artefactos": [
+     "Nginx",
+     "CSS y JavaScript"
+    ]
+   },
+   {
+    "id": "n2",
+    "nombre": "Nodo 2: Servidor 172.28.0.20",
+    "estereotipo": "nodo",
+    "en": "docker"
+   },
+   {
+    "id": "c-app",
+    "nombre": "servidor",
+    "estereotipo": "contenedor",
+    "en": "n2",
+    "artefactos": [
+     "Apache con PHP 8.1",
+     "Aplicación MVC"
+    ]
+   },
+   {
+    "id": "c-db",
+    "nombre": "base-datos",
+    "estereotipo": "contenedor",
+    "en": "n2",
+    "artefactos": [
+     "PostgreSQL 14",
+     "gimnasio_db"
+    ]
+   }
+  ],
+  "enlaces": [
+   {
+    "de": "nav",
+    "a": "c-cli",
+    "protocolo": "HTTP localhost:8080"
+   },
+   {
+    "de": "c-cli",
+    "a": "c-app",
+    "protocolo": "HTTP 172.28.0.20:80"
+   },
+   {
+    "de": "c-app",
+    "a": "c-db",
+    "protocolo": "TCP localhost:5432"
+   }
+  ]
+ },
+ "escenarios": [
+  {
+   "id": "esc-asignar",
+   "caso_uso": "CU-09",
+   "participantes": [
+    {
+     "id": "adm",
+     "nombre": "Administrador",
+     "tipo": "actor"
+    },
+    {
+     "id": "ui",
+     "nombre": "Pantalla de asignación",
+     "tipo": "boundary"
+    },
+    {
+     "id": "ctl",
+     "nombre": "ControladorCasillero",
+     "tipo": "control"
+    },
+    {
+     "id": "loc",
+     "nombre": "Casillero",
+     "tipo": "entity"
+    },
+    {
+     "id": "asg",
+     "nombre": "AsignaciónCasillero",
+     "tipo": "entity"
+    },
+    {
+     "id": "bd",
+     "nombre": "PostgreSQL",
+     "tipo": "caja",
+     "estereotipo": "base de datos"
+    }
+   ],
+   "pasos": [
+    {
+     "de": "adm",
+     "a": "ui",
+     "texto": "pulsar «Asignar»",
+     "activa": [
+      {
+       "de": "ui",
+       "a": "ctl",
+       "texto": "GET asignar(id)",
+       "activa": [
+        {
+         "de": "ctl",
+         "a": "loc",
+         "texto": "obtenerPorId(id)",
+         "activa": [
+          {
+           "de": "loc",
+           "a": "bd",
+           "texto": "consultar casillero"
+          },
+          {
+           "de": "bd",
+           "a": "loc",
+           "texto": "fila",
+           "estilo": "resp"
+          },
+          {
+           "de": "loc",
+           "a": "ctl",
+           "texto": "casillero",
+           "estilo": "resp"
+          }
+         ]
+        },
+        {
+         "de": "ctl",
+         "a": "asg",
+         "texto": "obtenerMiembrosDisponibles()",
+         "activa": [
+          {
+           "de": "asg",
+           "a": "bd",
+           "texto": "consultar miembros"
+          },
+          {
+           "de": "bd",
+           "a": "asg",
+           "texto": "filas",
+           "estilo": "resp"
+          },
+          {
+           "de": "asg",
+           "a": "ctl",
+           "texto": "miembros disponibles",
+           "estilo": "resp"
+          }
+         ]
+        },
+        {
+         "de": "ctl",
+         "a": "ui",
+         "texto": "HTML del formulario",
+         "estilo": "resp"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "espacio": 10
+    },
+    {
+     "de": "adm",
+     "a": "ui",
+     "texto": "elegir miembro y confirmar",
+     "activa": [
+      {
+       "de": "ui",
+       "a": "ctl",
+       "texto": "POST guardarAsignación()",
+       "activa": [
+        {
+         "de": "ctl",
+         "a": "ctl",
+         "texto": "verificar token y datos"
+        },
+        {
+         "marco": "alt",
+         "ramas": [
+          {
+           "guarda": "[token o datos inválidos]",
+           "pasos": [
+            {
+             "de": "ctl",
+             "a": "ui",
+             "texto": "error 403 o de validación",
+             "estilo": "resp"
+            },
+            {
+             "de": "ui",
+             "a": "adm",
+             "texto": "motivo del rechazo",
+             "estilo": "resp"
+            }
+           ]
+          },
+          {
+           "guarda": "[petición válida]",
+           "pasos": [
+            {
+             "de": "ctl",
+             "a": "asg",
+             "texto": "asignar(idCasillero, idMiembro)",
+             "activa": [
+              {
+               "de": "asg",
+               "a": "bd",
+               "texto": "insertar si sigue libre"
+              },
+              {
+               "de": "bd",
+               "a": "asg",
+               "texto": "filas insertadas",
+               "estilo": "resp"
+              },
+              {
+               "de": "asg",
+               "a": "ctl",
+               "texto": "verdadero o falso",
+               "estilo": "resp"
+              }
+             ]
+            },
+            {
+             "marco": "alt",
+             "ramas": [
+              {
+               "guarda": "[se asignó]",
+               "pasos": [
+                {
+                 "de": "ctl",
+                 "a": "ui",
+                 "texto": "redirigir con éxito",
+                 "estilo": "resp"
+                },
+                {
+                 "de": "ui",
+                 "a": "adm",
+                 "texto": "casillero asignado",
+                 "estilo": "resp"
+                }
+               ]
+              },
+              {
+               "guarda": "[ya estaba ocupado]",
+               "pasos": [
+                {
+                 "de": "ctl",
+                 "a": "ui",
+                 "texto": "redirigir con error",
+                 "estilo": "resp"
+                },
+                {
+                 "de": "ui",
+                 "a": "adm",
+                 "texto": "ya no está disponible",
+                 "estilo": "resp"
+                }
+               ]
+              }
+             ]
+            }
+           ]
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "diagramas": [
+  {
+   "tipo": "casos_uso",
+   "nombre": "Sistema de Gestión de Gimnasio",
+   "incluye": [
+    "CU-01",
+    "CU-02",
+    "CU-03",
+    "CU-04"
+   ]
+  },
+  {
+   "tipo": "casos_uso",
+   "nombre": "Gestionar casilleros",
+   "incluye": [
+    "CU-05",
+    "CU-06",
+    "CU-07",
+    "CU-08",
+    "CU-09",
+    "CU-10",
+    "CU-11",
+    "CU-12"
+   ]
+  },
+  {
+   "tipo": "clases",
+   "nombre": "Módulo Casilleros"
+  },
+  {
+   "tipo": "actividades",
+   "nombre": "Asignar y liberar un casillero"
+  },
+  {
+   "tipo": "despliegue",
+   "nombre": "Dos nodos en Docker"
+  }
+ ]
+}

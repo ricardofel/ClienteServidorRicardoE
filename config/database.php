@@ -11,28 +11,31 @@ class Database {
     private static $instance = null;
     private $connection;
     
-    // Configuración de conexión - SERVIDOR
-    // Nota: En macOS con Homebrew, PostgreSQL usa el usuario actual como superusuario
-    private const DB_HOST = 'localhost';
-    private const DB_NAME = 'gimnasio_db';
-    private const DB_USER = 'xavicrip';  // Usuario actual (cambiar si es necesario)
-    private const DB_PASS = '';           // Sin contraseña para usuario local
-    private const DB_PORT = '5432';
-    
     /**
      * Constructor privado para implementar patrón Singleton
      * Solo permite una conexión a la base de datos
      */
     private function __construct() {
+        // Configuración de conexión - SERVIDOR
+        // Se lee de variables de entorno (ver .env.example). Sin Docker se usan los valores de la derecha.
+        $host = getenv('DB_HOST') ?: 'localhost';
+        $port = getenv('DB_PORT') ?: '5432';
+        $name = getenv('DB_NAME') ?: 'gimnasio_db';
+        $user = getenv('DB_USER') ?: 'postgres';
+        $pass = getenv('DB_PASS') ?: '';
+        
         try {
-            $dsn = "pgsql:host=" . self::DB_HOST . ";port=" . self::DB_PORT . ";dbname=" . self::DB_NAME;
-            $this->connection = new PDO($dsn, self::DB_USER, self::DB_PASS, [
+            $dsn = "pgsql:host=" . $host . ";port=" . $port . ";dbname=" . $name;
+            $this->connection = new PDO($dsn, $user, $pass, [
                 PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
                 PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
                 PDO::ATTR_EMULATE_PREPARES => false
             ]);
         } catch (PDOException $e) {
-            die("Error de conexión al servidor de base de datos: " . $e->getMessage());
+            // SERVIDOR: El detalle queda en el log. Al CLIENTE solo le llega un mensaje general
+            error_log('Error de conexión a la base de datos: ' . $e->getMessage());
+            http_response_code(500);
+            die('Error de conexión al servidor de base de datos');
         }
     }
     

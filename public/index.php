@@ -34,6 +34,9 @@ spl_autoload_register(function ($class) {
     }
 });
 
+// SERVIDOR: Abre la sesión del CLIENTE. Ahí se guarda el token de los formularios
+session_start(['cookie_httponly' => true, 'cookie_samesite' => 'Lax', 'use_strict_mode' => true]);
+
 // SERVIDOR: Obtiene parámetros de la petición HTTP del CLIENTE
 $controllerName = $_GET['controller'] ?? 'member';
 $action = $_GET['action'] ?? 'index';
@@ -42,7 +45,8 @@ $action = $_GET['action'] ?? 'index';
 $controllers = [
     'member' => 'MemberController',
     'class' => 'ClassController',
-    'payment' => 'PaymentController'
+    'payment' => 'PaymentController',
+    'locker' => 'LockerController'
 ];
 
 // SERVIDOR: Valida que el controlador existe
@@ -61,9 +65,10 @@ if (!class_exists($controllerClass)) {
 try {
     $controller = new $controllerClass();
     
-    // SERVIDOR: Valida que el método existe
-    if (!method_exists($controller, $action)) {
-        die('Acción no encontrada: ' . $action);
+    // SERVIDOR: Valida que el método existe y es público
+    if (!is_callable([$controller, $action])) {
+        http_response_code(404);
+        die('Acción no encontrada');
     }
     
     // SERVIDOR: Ejecuta la acción del controlador
@@ -73,8 +78,10 @@ try {
     // - Redirigir al CLIENTE a otra página
     $controller->$action();
     
-} catch (Exception $e) {
-    // SERVIDOR: Maneja errores y envía respuesta al CLIENTE
-    die('Error del servidor: ' . $e->getMessage());
+} catch (Throwable $e) {
+    // SERVIDOR: El detalle queda en el log. Al CLIENTE solo le llega un mensaje general
+    error_log('Error del servidor: ' . $e->getMessage());
+    http_response_code(500);
+    die('Ha ocurrido un error en el servidor. Inténtalo otra vez');
 }
 
