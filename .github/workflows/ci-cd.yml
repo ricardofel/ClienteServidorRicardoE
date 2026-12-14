@@ -120,17 +120,19 @@ jobs:
           }
           
           # Vistas que ya existían: solo avisa
-          if buscar views/ --exclude-dir=lockers; then
-            echo "::warning::Hay salidas sin htmlspecialchars() en vistas anteriores al módulo Casilleros"
+          if buscar views/members views/classes views/payments views/layouts; then
+            echo "::warning::Hay salidas sin htmlspecialchars() en las vistas originales"
           fi
           
-          # Vistas de Casilleros: bloquea
-          ls views/lockers/*.php
-          if buscar views/lockers/; then
-            echo "❌ Hay salidas sin sanitizar en el módulo Casilleros"
+          # Vistas nuevas: bloquea. La única excepción es el JSON-LD de la tienda, que se
+          # escribe con json_encode y JSON_HEX_TAG
+          NUEVAS="views/lockers views/services views/routines views/mealplans views/accesses views/products views/auth views/shop"
+          ls $NUEVAS
+          if buscar $NUEVAS | grep -v 'json_encode(\$structured, JSON_HEX_TAG'; then
+            echo "❌ Hay salidas sin sanitizar en los módulos nuevos"
             exit 1
           fi
-          echo "✅ Las vistas de Casilleros están sanitizadas"
+          echo "✅ Las vistas de los módulos nuevos están sanitizadas"
 
   # Job 3: Pruebas de Base de Datos
   database-tests:
@@ -191,10 +193,10 @@ jobs:
           fi
           echo "✅ Se encontraron $TABLES tablas"
           
-          # Si alguna de las dos tablas no existe, la conversión a regclass falla
+          # Si alguna tabla no existe, la conversión a regclass falla
           PGPASSWORD=postgres psql -h localhost -U postgres -d test_gimnasio_db -v ON_ERROR_STOP=1 \
-            -c "SELECT 'lockers'::regclass, 'locker_assignments'::regclass;"
-          echo "✅ Existen las tablas de Casilleros"
+            -c "SELECT 'lockers'::regclass, 'locker_assignments'::regclass, 'services'::regclass, 'routines'::regclass, 'routine_exercises'::regclass, 'meal_plans'::regclass, 'meals'::regclass, 'accesses'::regclass, 'products'::regclass, 'stock_movements'::regclass;"
+          echo "✅ Existen las tablas de los módulos nuevos"
       
       - name: Verificar estructura de tablas
         run: |
@@ -258,6 +260,62 @@ jobs:
         run: |
           ./vendor/bin/phpunit --testdox --coverage-text
 
+  # Auditoría de los ADR Cliente-Servidor contra los dos nodos encendidos
+  adr-audit:
+    name: ADR Audit (two nodes)
+    runs-on: ubuntu-latest
+    needs: [unit-tests]
+    
+    steps:
+      - name: Checkout código
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      
+      - name: Comparar el contrato de la API con la rama main
+        run: |
+          # La primera versión del contrato no tiene con qué compararse
+          if git show origin/main:config/openapi.json > /tmp/base.json 2>/dev/null; then
+            cp config/openapi.json /tmp/nuevo.json
+            docker run --rm -v /tmp:/s:ro tufin/oasdiff:latest breaking /s/base.json /s/nuevo.json --fail-on ERR
+          else
+            echo "main todavía no tiene contrato"
+          fi
+      
+      - name: Levantar los dos nodos
+        run: |
+          # Claves al azar que solo existen mientras corre este job
+          {
+            echo "DB_NAME=gimnasio_db"
+            echo "DB_USER=gimnasio_user"
+            echo "DB_PASS=$(openssl rand -hex 16)"
+            echo "PUERTO=8080"
+            echo "JWT_KEY=$(openssl rand -hex 32)"
+            echo "ADMIN_USER=admin"
+            echo "ADMIN_PASS=$(openssl rand -hex 8)"
+          } > .env
+          docker compose up -d --build
+          # Se llega a la base a través de la tienda: si responde, los dos nodos funcionan
+          curl -sS -o /dev/null --fail --retry 30 --retry-delay 2 --retry-all-errors http://127.0.0.1:8080/tienda
+      
+      - name: Ejecutar la auditoría
+        run: python3 auditoria/auditar.py
+      
+      - name: Publicar el informe
+        if: always()
+        run: cat docs/auditoria/"$(ls -t docs/auditoria | grep '\.md$' | head -1)" >> "$GITHUB_STEP_SUMMARY" || true
+      
+      - name: Guardar el informe
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: informe-auditoria-adr
+          path: docs/auditoria/
+      
+      - name: Registro de los nodos si algo falla
+        if: failure()
+        run: docker compose logs --tail 100
+
   # Job 5: Análisis de Dependencias
   dependency-check:
     name: Dependency Check
@@ -288,7 +346,7 @@ jobs:
   build:
     name: Build & Final Validation
     runs-on: ubuntu-latest
-    needs: [code-quality, security-scan, database-tests, unit-tests]
+    needs: [code-quality, security-scan, database-tests, unit-tests, adr-audit]
     
     steps:
       - name: Checkout código

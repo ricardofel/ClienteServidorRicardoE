@@ -56,7 +56,7 @@ class ClassModel {
             'capacity' => $data['capacity'],
             'description' => $data['description'] ?? null
         ]);
-        return $this->db->lastInsertId();
+        return $this->db->lastInsertId('classes_id_seq');
     }
     
     /**

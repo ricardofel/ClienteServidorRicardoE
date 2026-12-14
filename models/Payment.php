@@ -85,7 +85,7 @@ class Payment {
             'payment_method' => $data['payment_method'] ?? 'cash',
             'notes' => $data['notes'] ?? null
         ]);
-        return $this->db->lastInsertId();
+        return $this->db->lastInsertId('payments_id_seq');
     }
     
     /**

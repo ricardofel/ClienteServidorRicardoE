@@ -5,7 +5,7 @@
 
 ## 📋 Descripción
 
-Aplicación web PHP que demuestra la arquitectura **Cliente-Servidor** utilizando el patrón **MVC** (Modelo-Vista-Controlador). El sistema permite gestionar miembros, clases, pagos y casilleros de un gimnasio.
+Aplicación web PHP que demuestra la arquitectura **Cliente-Servidor** utilizando el patrón **MVC** (Modelo-Vista-Controlador). El sistema permite gestionar miembros, clases, pagos, casilleros, servicios, rutinas de ejercicios, dietas semanales, accesos y productos de un gimnasio.
 
 **Incluye pipeline completo de DevSecOps con GitHub Actions** para garantizar calidad de código, seguridad y despliegue automatizado.
 
@@ -13,14 +13,22 @@ Aplicación web PHP que demuestra la arquitectura **Cliente-Servidor** utilizand
 
 Levanta el sistema en dos nodos, cada uno con su IP. Solo hace falta tener Docker abierto.
 
-1. Copia `.env.example` como `.env` y cambia la clave de `DB_PASS`.
+1. Copia `.env.example` como `.env` y llena `DB_PASS`, `JWT_KEY` (32 caracteres o más) y `ADMIN_PASS`.
 2. Desde la raíz del proyecto, ejecuta:
 
 ```bash
 docker compose up -d --build
 ```
 
-3. Abre `http://localhost:8080`.
+3. Abre `http://localhost:8080` y entra con `ADMIN_USER` y `ADMIN_PASS`. La cuenta se crea sola la primera vez.
+
+La tienda (`http://localhost:8080/tienda`) es pública y no pide iniciar sesión.
+
+Si ya tenías la base de una versión anterior, agrega las tablas nuevas desde Git Bash, Linux o macOS:
+
+```bash
+docker compose exec -T base-datos sh -c 'psql -h localhost -U $POSTGRES_USER -d $POSTGRES_DB' < database/schema.sql
+```
 
 | Nodo | IP | Qué tiene |
 |---|---|---|
@@ -33,13 +41,32 @@ Para ver cómo el servidor recibe las peticiones del cliente:
 docker compose logs -f servidor
 ```
 
-Para correr las pruebas de Casilleros:
+Para correr las pruebas:
 
 ```bash
 docker compose run --rm --build pruebas
 ```
 
+Para auditar si los dos nodos cumplen los ADR del estilo Cliente-Servidor (necesita Python 3.9 y Node.js):
+
+```bash
+python auditoria/auditar.py
+```
+
+El informe queda en `docs/auditoria/` con su fecha y hora. El pipeline corre la misma auditoría en cada cambio.
+
 Para apagar todo, `docker compose down`. Los datos se conservan; con `docker compose down -v` se borran y la base vuelve a empezar con los ejemplos.
+
+## 🧭 Decisiones del estilo Cliente-Servidor
+
+| ADR | Cómo se aplica aquí |
+|---|---|
+| CS-001 | El servidor manda las páginas armadas. El JavaScript solo mueve el filtro de la tienda y los avisos en vivo |
+| CS-002 | API REST en `/api/v1`, descrita en `config/openapi.json`, y avisos por SSE en `/api/v1/events` |
+| CS-003 | Reemplazado por CS-004 |
+| CS-004 | Sin sesiones de PHP: un token de 10 minutos y otro de renovación que sirve una sola vez |
+| CS-005 | Las reglas viven en `config/openapi.json`. El servidor valida con ellas y los formularios las repiten en el navegador |
+| CS-006 | Es una propuesta y el sistema no usa IA |
 
 ## 🏗️ Arquitectura
 
@@ -67,39 +94,24 @@ Para apagar todo, `docker compose down`. Los datos se conservan; con `docker com
 
 ```
 ClienteServidor/
+├── auditoria/                 # Programa que revisa los ADR
 ├── config/
-│   ├── database.php          # Configuración de conexión PostgreSQL
-│   └── Csrf.php              # Token de los formularios de Casilleros
+│   ├── openapi.json          # Contrato de la API y reglas de los datos
+│   ├── Schema.php, Form.php  # Validan y arman formularios con ese contrato
+│   ├── Auth.php, Csrf.php    # Tokens de identidad y de formularios
+│   └── database.php          # Conexión a PostgreSQL
 ├── models/                    # Modelos - Acceso a datos
-│   ├── Member.php
-│   ├── Class.php
-│   ├── Payment.php
-│   ├── Locker.php
-│   └── LockerAssignment.php
-├── controllers/               # Controladores - Lógica de negocio
-│   ├── MemberController.php
-│   ├── ClassController.php
-│   ├── PaymentController.php
-│   └── LockerController.php
-├── views/                     # Vistas - Interfaz de usuario
-│   ├── members/
-│   ├── classes/
-│   ├── payments/
-│   ├── lockers/
-│   └── layouts/
+├── controllers/               # Controladores: uno por módulo, la API y la tienda
+├── views/                     # Vistas: una carpeta por módulo
 ├── public/                    # Punto de entrada público
 │   ├── index.php             # Router principal
-│   └── assets/
-│       ├── css/
-│       │   └── style.css
-│       └── js/
-│           └── main.js
+│   └── assets/               # Estilos y JavaScript
 ├── database/
 │   └── schema.sql            # Script de creación de base de datos
-├── tests/                     # Pruebas de Casilleros (PHPUnit)
+├── tests/                     # Pruebas (PHPUnit)
 ├── docker/                    # Configuración de los dos nodos
 ├── docker-compose.yml         # Levanta los dos nodos
-├── docs/                      # Arquitectura, specs y diagramas de Casilleros
+├── docs/                      # Informes de auditoría, specs y diagramas de Casilleros
 ├── GUIA_ESTUDIANTE.md        # Guía paso a paso para estudiantes
 └── README.md                 # Este archivo
 ```
@@ -317,7 +329,7 @@ Con Docker ya queda así (ver "Inicio rápido con Docker", más arriba). Consult
 - **Validación en Servidor**: Siempre validar datos en el servidor
 - **Sanitización**: Uso de `htmlspecialchars()` para prevenir XSS
 - **Validación de Email**: Verificación de formato y unicidad
-- **Formularios de Casilleros**: Solo aceptan POST con un token de la sesión, para evitar CSRF
+- **Formularios**: Todo cambio va por POST con un token firmado, para evitar CSRF
 
 ## 📝 Notas de Desarrollo
 

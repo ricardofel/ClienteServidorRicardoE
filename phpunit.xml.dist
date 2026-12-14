@@ -1,14 +1,18 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <phpunit bootstrap="vendor/autoload.php" colors="true" failOnWarning="true" failOnRisky="true" cacheResult="false">
     <testsuites>
-        <testsuite name="Casilleros">
+        <testsuite name="Gimnasio">
             <directory>tests</directory>
         </testsuite>
     </testsuites>
+    <php>
+        <!-- Solo para las pruebas. La clave real sale de .env -->
+        <env name="JWT_KEY" value="clave-de-ejemplo-solo-para-las-pruebas"/>
+    </php>
     <coverage>
         <include>
-            <file>models/Locker.php</file>
-            <file>models/LockerAssignment.php</file>
+            <directory>models</directory>
+            <directory>config</directory>
         </include>
     </coverage>
 </phpunit>

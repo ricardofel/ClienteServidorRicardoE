@@ -55,7 +55,7 @@ class Instructor {
             'specialization' => $data['specialization'] ?? null,
             'hire_date' => $data['hire_date']
         ]);
-        return $this->db->lastInsertId();
+        return $this->db->lastInsertId('instructors_id_seq');
     }
     
     /**

@@ -54,7 +54,7 @@ class Member {
             'phone' => $data['phone'] ?? null,
             'registration_date' => $data['registration_date']
         ]);
-        return $this->db->lastInsertId();
+        return $this->db->lastInsertId('members_id_seq');
     }
     
     /**

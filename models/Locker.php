@@ -69,7 +69,7 @@ class Locker {
             'location' => $data['location'],
             'status' => $data['status'] ?? 'active'
         ]);
-        return (int) $this->db->lastInsertId();
+        return (int) $this->db->lastInsertId('lockers_id_seq');
     }
     
     /**

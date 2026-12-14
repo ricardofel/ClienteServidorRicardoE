@@ -51,6 +51,7 @@ class ClassController {
         }
         
         // SERVIDOR: Devuelve formulario con errores al CLIENTE
+        http_response_code(422);
         require_once __DIR__ . '/../views/classes/create.php';
     }
     
@@ -58,7 +59,7 @@ class ClassController {
      * Maneja la petición GET del CLIENTE para mostrar formulario de edición
      */
     public function edit() {
-        $id = $_GET['id'] ?? null;
+        $id = filter_var($_GET['id'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1, 'max_range' => 2147483647]]);
         
         if (!$id) {
             header('Location: /index.php?controller=class&action=index&error=not_found');
@@ -81,7 +82,7 @@ class ClassController {
      * Maneja la petición POST del CLIENTE para actualizar una clase
      */
     public function update() {
-        $id = $_POST['id'] ?? null;
+        $id = filter_var($_POST['id'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1, 'max_range' => 2147483647]]);
         
         if (!$id) {
             header('Location: /index.php?controller=class&action=index&error=not_found');
@@ -101,6 +102,7 @@ class ClassController {
         }
         
         // SERVIDOR: Devuelve formulario con errores
+        http_response_code(422);
         $class = $this->classModel->getById($id);
         require_once __DIR__ . '/../views/classes/edit.php';
     }
@@ -109,7 +111,7 @@ class ClassController {
      * Maneja la petición GET del CLIENTE para eliminar una clase
      */
     public function delete() {
-        $id = $_GET['id'] ?? null;
+        $id = filter_var($_POST['id'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1, 'max_range' => 2147483647]]);
         
         if ($id) {
             // SERVIDOR: Elimina de la base de datos
@@ -125,29 +127,7 @@ class ClassController {
      * SERVIDOR: Valida los datos recibidos del CLIENTE
      */
     private function validate($data) {
-        $errors = [];
-        
-        if (empty($data['name'])) {
-            $errors['name'] = 'El nombre de la clase es requerido';
-        }
-        
-        if (empty($data['instructor'])) {
-            $errors['instructor'] = 'El instructor es requerido';
-        }
-        
-        if (empty($data['schedule_time'])) {
-            $errors['schedule_time'] = 'El horario es requerido';
-        }
-        
-        if (empty($data['schedule_days'])) {
-            $errors['schedule_days'] = 'Los días de la semana son requeridos';
-        }
-        
-        if (empty($data['capacity']) || !is_numeric($data['capacity']) || $data['capacity'] <= 0) {
-            $errors['capacity'] = 'La capacidad debe ser un número mayor a 0';
-        }
-        
-        return $errors;
+        return Schema::validate('ClassInput', Schema::fromForm('ClassInput', $data));
     }
 }
 

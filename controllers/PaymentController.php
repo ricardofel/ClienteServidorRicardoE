@@ -58,6 +58,7 @@ class PaymentController {
         }
         
         // SERVIDOR: Devuelve formulario con errores al CLIENTE
+        http_response_code(422);
         $members = $this->memberModel->getAll();
         $membershipTypes = $this->paymentModel->getMembershipTypes();
         require_once __DIR__ . '/../views/payments/create.php';
@@ -67,24 +68,14 @@ class PaymentController {
      * SERVIDOR: Valida los datos recibidos del CLIENTE
      */
     private function validate($data) {
-        $errors = [];
-        
-        if (empty($data['member_id']) || !is_numeric($data['member_id'])) {
-            $errors['member_id'] = 'Debe seleccionar un miembro';
+        $errors = Schema::validate('PaymentInput', Schema::fromForm('PaymentInput', $data));
+        if (!isset($errors['member_id']) && !$this->memberModel->getById($data['member_id'])) {
+            $errors['member_id'] = 'El miembro no existe';
         }
-        
-        if (empty($data['membership_type_id']) || !is_numeric($data['membership_type_id'])) {
-            $errors['membership_type_id'] = 'Debe seleccionar un tipo de membresía';
+        $types = array_column($this->paymentModel->getMembershipTypes(), 'id');
+        if (!isset($errors['membership_type_id']) && !in_array((int) $data['membership_type_id'], $types, true)) {
+            $errors['membership_type_id'] = 'El tipo de membresía no existe';
         }
-        
-        if (empty($data['amount']) || !is_numeric($data['amount']) || $data['amount'] <= 0) {
-            $errors['amount'] = 'El monto debe ser un número mayor a 0';
-        }
-        
-        if (empty($data['payment_date'])) {
-            $errors['payment_date'] = 'La fecha de pago es requerida';
-        }
-        
         return $errors;
     }
 }

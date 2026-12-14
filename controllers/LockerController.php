@@ -63,6 +63,7 @@ class LockerController {
         }
         
         // SERVIDOR: Devuelve formulario con errores al CLIENTE
+        http_response_code(422);
         require_once __DIR__ . '/../views/lockers/create.php';
     }
     
@@ -112,6 +113,7 @@ class LockerController {
         }
         
         // SERVIDOR: Devuelve formulario con errores y con lo que el CLIENTE había escrito
+        http_response_code(422);
         $locker = array_merge($locker, $data);
         require_once __DIR__ . '/../views/lockers/edit.php';
     }
@@ -234,28 +236,10 @@ class LockerController {
      * @return array Errores de validación
      */
     private function validate($data, $excludeId = null) {
-        $errors = [];
-        $number = $data['number'] ?? '';
-        $location = $data['location'] ?? '';
-        
-        if ($number === '') {
-            $errors['number'] = 'El número es requerido';
-        } elseif (!preg_match('/^[A-Za-z0-9-]{1,10}$/D', $number)) {
-            $errors['number'] = 'Usa solo letras, números y guion, hasta 10 caracteres';
-        } elseif ($this->lockerModel->numberExists($number, $excludeId)) {
+        $errors = Schema::validate('LockerInput', Schema::fromForm('LockerInput', $data));
+        if (!isset($errors['number']) && $this->lockerModel->numberExists($data['number'], $excludeId)) {
             $errors['number'] = 'Ya existe un casillero con ese número';
         }
-        
-        if ($location === '') {
-            $errors['location'] = 'La ubicación es requerida';
-        } elseif (!preg_match('/^[^\x00-\x1F]{1,50}$/uD', $location)) {
-            $errors['location'] = 'La ubicación admite hasta 50 caracteres';
-        }
-        
-        if (!in_array($data['status'] ?? '', ['active', 'maintenance'], true)) {
-            $errors['status'] = 'El estado no es válido';
-        }
-        
         return $errors;
     }
     
