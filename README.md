@@ -147,7 +147,7 @@ PHP_CodeSniffer y `composer audit` solo informan. Hay tres pasos heredados que s
 
 - Snyk necesita una clave que este repositorio no tiene.
 - PHPStan se detiene porque `phpstan.neon` usa opciones que su versión ya no acepta.
-- TruffleHog compara con `main`, de modo que en la propia `main` no encuentra nada que comparar.
+- TruffleHog está configurado para comparar con `main` y no logra ubicar esa rama, así que termina sin leer nada. Corrido a mano sobre todo el historial el 14 de diciembre, no encontró claves expuestas.
 
 Para comprobar que las demás revisiones sirven se subieron errores a propósito en la rama `prueba-errores`, y [el pipeline los rechazó](https://github.com/ricardofel/ClienteServidorRicardoE/actions/runs/49077480143).
 
