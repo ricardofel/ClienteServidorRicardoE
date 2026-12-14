@@ -41,6 +41,13 @@ Para ver cómo el servidor recibe las peticiones del cliente:
 docker compose logs -f servidor
 ```
 
+Para ver qué pasa cuando se cae el nodo 2, apágalo y vuelve a encenderlo. La base comparte su red, así que van siempre juntos:
+
+```bash
+docker compose stop servidor base-datos
+docker compose start servidor base-datos
+```
+
 Para correr las pruebas:
 
 ```bash
