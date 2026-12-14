@@ -31,6 +31,9 @@ services:
       DB_NAME: ${DB_NAME:-gimnasio_db}
       DB_USER: ${DB_USER:-gimnasio_user}
       DB_PASS: ${DB_PASS:?Falta DB_PASS. Copia .env.example como .env y escribe una clave}
+      JWT_KEY: ${JWT_KEY:?Falta JWT_KEY. Ver .env.example}
+      ADMIN_USER: ${ADMIN_USER:-admin}
+      ADMIN_PASS: ${ADMIN_PASS:?Falta ADMIN_PASS. Ver .env.example}
     networks:
       red-gimnasio:
         ipv4_address: 172.28.0.20
@@ -65,6 +68,21 @@ services:
       context: .
       dockerfile: docker/servidor/Dockerfile
       target: pruebas
+    environment: *conexion
+    network_mode: "service:servidor"
+    depends_on:
+      base-datos:
+        condition: service_healthy
+
+  # Segunda instancia del servidor, en el mismo nodo. Solo la usa la auditoría: la apaga a la
+  # mitad de una carga para comprobar que nadie pierde la sesión (ADR CS-004)
+  replica:
+    profiles: [auditoria]
+    build:
+      context: .
+      dockerfile: docker/servidor/Dockerfile
+      target: aplicacion
+    command: sh -c "sed -i 's/Listen 80/Listen 8081/' /etc/apache2/ports.conf && sed -i 's/:80>/:8081>/' /etc/apache2/sites-available/000-default.conf && exec apache2-foreground"
     environment: *conexion
     network_mode: "service:servidor"
     depends_on:

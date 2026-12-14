@@ -11,11 +11,12 @@ require_once __DIR__ . '/../layouts/header.php';
 <h2>Editar Clase</h2>
 
 <form method="POST" action="/index.php?controller=class&action=update" class="form">
+    <?php Form::token(); ?>
     <input type="hidden" name="id" value="<?php echo htmlspecialchars($class['id']); ?>">
     
     <div class="form-group">
         <label for="name">Nombre de la Clase *</label>
-        <input type="text" id="name" name="name" required 
+        <input type="text" id="name" name="name"<?php Form::attributes('ClassInput', 'name'); ?> 
                value="<?php echo htmlspecialchars($class['name']); ?>"
                class="<?php echo isset($errors['name']) ? 'error' : ''; ?>">
         <?php if (isset($errors['name'])): ?>
@@ -25,7 +26,7 @@ require_once __DIR__ . '/../layouts/header.php';
     
     <div class="form-group">
         <label for="instructor">Instructor *</label>
-        <input type="text" id="instructor" name="instructor" required 
+        <input type="text" id="instructor" name="instructor"<?php Form::attributes('ClassInput', 'instructor'); ?> 
                value="<?php echo htmlspecialchars($class['instructor']); ?>"
                class="<?php echo isset($errors['instructor']) ? 'error' : ''; ?>">
         <?php if (isset($errors['instructor'])): ?>
@@ -35,7 +36,7 @@ require_once __DIR__ . '/../layouts/header.php';
     
     <div class="form-group">
         <label for="schedule_time">Horario *</label>
-        <input type="time" id="schedule_time" name="schedule_time" required 
+        <input type="time" id="schedule_time" name="schedule_time"<?php Form::attributes('ClassInput', 'schedule_time'); ?> 
                value="<?php echo htmlspecialchars(date('H:i', strtotime($class['schedule_time']))); ?>"
                class="<?php echo isset($errors['schedule_time']) ? 'error' : ''; ?>">
         <?php if (isset($errors['schedule_time'])): ?>
@@ -45,7 +46,7 @@ require_once __DIR__ . '/../layouts/header.php';
     
     <div class="form-group">
         <label for="schedule_days">Días de la Semana *</label>
-        <input type="text" id="schedule_days" name="schedule_days" required 
+        <input type="text" id="schedule_days" name="schedule_days"<?php Form::attributes('ClassInput', 'schedule_days'); ?> 
                placeholder="Ej: Lunes, Miércoles, Viernes"
                value="<?php echo htmlspecialchars($class['schedule_days']); ?>"
                class="<?php echo isset($errors['schedule_days']) ? 'error' : ''; ?>">
@@ -56,7 +57,7 @@ require_once __DIR__ . '/../layouts/header.php';
     
     <div class="form-group">
         <label for="capacity">Capacidad *</label>
-        <input type="number" id="capacity" name="capacity" required min="1" 
+        <input type="number" id="capacity" name="capacity"<?php Form::attributes('ClassInput', 'capacity'); ?> 
                value="<?php echo htmlspecialchars($class['capacity']); ?>"
                class="<?php echo isset($errors['capacity']) ? 'error' : ''; ?>">
         <?php if (isset($errors['capacity'])): ?>
@@ -66,7 +67,7 @@ require_once __DIR__ . '/../layouts/header.php';
     
     <div class="form-group">
         <label for="description">Descripción</label>
-        <textarea id="description" name="description" rows="3"><?php echo htmlspecialchars($class['description'] ?? ''); ?></textarea>
+        <textarea id="description" name="description"<?php Form::attributes('ClassInput', 'description'); ?> rows="3"><?php echo htmlspecialchars($class['description'] ?? ''); ?></textarea>
     </div>
     
     <div class="form-actions">

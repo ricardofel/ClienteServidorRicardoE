@@ -1,34 +1,29 @@
 <?php
 /**
  * Token de formularios
- * 
- * El SERVIDOR guarda un token en la sesión y lo incluye en cada formulario.
- * Cuando el CLIENTE envía datos, el token tiene que coincidir. Así otra página
- * no puede hacer que el navegador del administrador borre o cambie algo.
+ *
+ * Cada formulario lleva un token firmado por el SERVIDOR que depende de quién inició
+ * sesión. Así otra página no puede hacer que el navegador cambie algo. No se guarda nada
+ * en el SERVIDOR: se vuelve a calcular y se compara (ADR CS-004).
  */
 
 class Csrf {
     /**
-     * Obtiene el token de la sesión y lo crea si todavía no existe
-     * 
-     * @return string Token para incluir en el formulario
+     * Calcula el token para incluir en el formulario
      */
     public static function token() {
-        if (empty($_SESSION['csrf_token'])) {
-            $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
-        }
-        return $_SESSION['csrf_token'];
+        $user = Auth::user();
+        return $user ? Auth::sign('csrf|' . $user['fam']) : '';
     }
-    
+
     /**
-     * SERVIDOR: Compara el token recibido del CLIENTE con el de la sesión
-     * 
+     * SERVIDOR: Compara el token recibido del CLIENTE con el esperado
+     *
      * @param mixed $token Token recibido
      * @return bool True si coincide
      */
     public static function verify($token) {
-        return is_string($token)
-            && !empty($_SESSION['csrf_token'])
-            && hash_equals($_SESSION['csrf_token'], $token);
+        $expected = self::token();
+        return is_string($token) && $expected !== '' && hash_equals($expected, $token);
     }
 }

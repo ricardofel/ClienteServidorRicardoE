@@ -59,6 +59,7 @@ class MemberController {
         }
         
         // SERVIDOR: Devuelve formulario con errores al CLIENTE
+        http_response_code(422);
         require_once __DIR__ . '/../views/members/create.php';
     }
     
@@ -66,7 +67,7 @@ class MemberController {
      * Maneja la petición GET del CLIENTE para mostrar formulario de edición
      */
     public function edit() {
-        $id = $_GET['id'] ?? null;
+        $id = filter_var($_GET['id'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1, 'max_range' => 2147483647]]);
         
         if (!$id) {
             header('Location: /index.php?controller=member&action=index&error=not_found');
@@ -89,7 +90,7 @@ class MemberController {
      * Maneja la petición POST del CLIENTE para actualizar un miembro
      */
     public function update() {
-        $id = $_POST['id'] ?? null;
+        $id = filter_var($_POST['id'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1, 'max_range' => 2147483647]]);
         
         if (!$id) {
             header('Location: /index.php?controller=member&action=index&error=not_found');
@@ -109,6 +110,7 @@ class MemberController {
         }
         
         // SERVIDOR: Devuelve formulario con errores
+        http_response_code(422);
         $member = $this->memberModel->getById($id);
         require_once __DIR__ . '/../views/members/edit.php';
     }
@@ -117,7 +119,7 @@ class MemberController {
      * Maneja la petición GET del CLIENTE para eliminar un miembro
      */
     public function delete() {
-        $id = $_GET['id'] ?? null;
+        $id = filter_var($_POST['id'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1, 'max_range' => 2147483647]]);
         
         if ($id) {
             // SERVIDOR: Elimina de la base de datos
@@ -137,24 +139,10 @@ class MemberController {
      * @return array Errores de validación
      */
     private function validate($data, $excludeId = null) {
-        $errors = [];
-        
-        if (empty($data['name'])) {
-            $errors['name'] = 'El nombre es requerido';
-        }
-        
-        if (empty($data['email'])) {
-            $errors['email'] = 'El email es requerido';
-        } elseif (!filter_var($data['email'], FILTER_VALIDATE_EMAIL)) {
-            $errors['email'] = 'El email no es válido';
-        } elseif ($this->memberModel->emailExists($data['email'], $excludeId)) {
+        $errors = Schema::validate('MemberInput', Schema::fromForm('MemberInput', $data));
+        if (!isset($errors['email']) && $this->memberModel->emailExists($data['email'], $excludeId)) {
             $errors['email'] = 'El email ya está registrado';
         }
-        
-        if (empty($data['registration_date'])) {
-            $errors['registration_date'] = 'La fecha de inscripción es requerida';
-        }
-        
         return $errors;
     }
 }

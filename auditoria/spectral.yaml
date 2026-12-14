@@ -1,0 +1,5 @@
+# Reglas de Spectral para el contrato de la API
+extends: ["spectral:oas"]
+rules:
+  # Los esquemas de Miembros, Clases, Pagos y Casilleros los usan los formularios web, no la API
+  oas3-unused-component: off

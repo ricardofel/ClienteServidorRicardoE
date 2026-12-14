@@ -6,16 +6,33 @@
     <title>Sistema de Gestión de Gimnasio</title>
     <link rel="stylesheet" href="/assets/css/style.css">
 </head>
-<body>
+<?php
+// Qué lista se está viendo, para que los avisos en vivo sepan cuándo actualizarla
+$resources = ['member' => 'members', 'class' => 'classes', 'payment' => 'payments', 'locker' => 'lockers', 'service' => 'services',
+    'routine' => 'routines', 'mealplan' => 'meal-plans', 'access' => 'accesses', 'product' => 'products'];
+$resource = in_array($_GET['action'] ?? 'index', ['index', 'show'], true) ? ($resources[$_GET['controller'] ?? 'member'] ?? '') : '';
+?>
+<body data-resource="<?php echo htmlspecialchars($resource); ?>">
     <!-- CLIENTE: Esta es la interfaz que el usuario ve en su navegador -->
     <header class="header">
         <div class="container">
             <h1 class="logo">🏋️ Gimnasio MVC</h1>
             <nav class="nav">
+                <?php if (Auth::user()): ?>
                 <a href="/index.php?controller=member&action=index" class="nav-link">Miembros</a>
                 <a href="/index.php?controller=class&action=index" class="nav-link">Clases</a>
-                <a href="/index.php?controller=payment&action=index" class="nav-link">Pagos</a>
+                <a href="/index.php?controller=service&action=index" class="nav-link">Servicios</a>
+                <a href="/index.php?controller=routine&action=index" class="nav-link">Rutinas</a>
+                <a href="/index.php?controller=mealplan&action=index" class="nav-link">Alimentación</a>
+                <a href="/index.php?controller=access&action=index" class="nav-link">Accesos</a>
+                <a href="/index.php?controller=product&action=index" class="nav-link">Productos</a>
                 <a href="/index.php?controller=locker&action=index" class="nav-link">Casilleros</a>
+                <a href="/index.php?controller=payment&action=index" class="nav-link">Pagos</a>
+                <form method="POST" action="/index.php?controller=auth&action=logout" class="form-inline">
+                    <?php Form::token(); ?>
+                    <button type="submit" class="nav-link nav-button">Salir</button>
+                </form>
+                <?php endif; ?>
             </nav>
         </div>
     </header>
@@ -30,6 +47,8 @@
                     'updated' => 'Registro actualizado exitosamente',
                     'deleted' => 'Registro eliminado exitosamente',
                     'assigned' => 'Casillero asignado exitosamente',
+                    'entered' => 'Entrada registrada',
+                    'exited' => 'Salida registrada',
                     'released' => 'Casillero liberado exitosamente'
                 ];
                 echo $messages[$_GET['success']] ?? 'Operación exitosa';
@@ -45,6 +64,7 @@
                     'delete_failed' => 'Error al eliminar el registro',
                     'occupied' => 'El casillero está ocupado. Primero hay que liberarlo',
                     'unavailable' => 'El casillero o el miembro ya no está disponible. No se guardó la asignación',
+                    'not_inside' => 'Ese miembro ya había salido',
                     'not_occupied' => 'El casillero ya estaba libre'
                 ];
                 echo $messages[$_GET['error']] ?? 'Ha ocurrido un error';

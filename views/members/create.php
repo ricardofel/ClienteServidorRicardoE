@@ -12,9 +12,10 @@ require_once __DIR__ . '/../layouts/header.php';
 
 <!-- CLIENTE: Formulario que envía datos al SERVIDOR mediante POST -->
 <form method="POST" action="/index.php?controller=member&action=store" class="form">
+    <?php Form::token(); ?>
     <div class="form-group">
         <label for="name">Nombre *</label>
-        <input type="text" id="name" name="name" required 
+        <input type="text" id="name" name="name"<?php Form::attributes('MemberInput', 'name'); ?> 
                value="<?php echo htmlspecialchars($_POST['name'] ?? ''); ?>"
                class="<?php echo isset($errors['name']) ? 'error' : ''; ?>">
         <?php if (isset($errors['name'])): ?>
@@ -24,7 +25,7 @@ require_once __DIR__ . '/../layouts/header.php';
     
     <div class="form-group">
         <label for="email">Email *</label>
-        <input type="email" id="email" name="email" required 
+        <input type="email" id="email" name="email"<?php Form::attributes('MemberInput', 'email'); ?> 
                value="<?php echo htmlspecialchars($_POST['email'] ?? ''); ?>"
                class="<?php echo isset($errors['email']) ? 'error' : ''; ?>">
         <?php if (isset($errors['email'])): ?>
@@ -34,13 +35,13 @@ require_once __DIR__ . '/../layouts/header.php';
     
     <div class="form-group">
         <label for="phone">Teléfono</label>
-        <input type="tel" id="phone" name="phone" 
+        <input type="tel" id="phone" name="phone"<?php Form::attributes('MemberInput', 'phone'); ?> 
                value="<?php echo htmlspecialchars($_POST['phone'] ?? ''); ?>">
     </div>
     
     <div class="form-group">
         <label for="registration_date">Fecha de Inscripción *</label>
-        <input type="date" id="registration_date" name="registration_date" required 
+        <input type="date" id="registration_date" name="registration_date"<?php Form::attributes('MemberInput', 'registration_date'); ?> 
                value="<?php echo htmlspecialchars($_POST['registration_date'] ?? date('Y-m-d')); ?>"
                class="<?php echo isset($errors['registration_date']) ? 'error' : ''; ?>">
         <?php if (isset($errors['registration_date'])): ?>
