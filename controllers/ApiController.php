@@ -222,16 +222,17 @@ class ApiController {
         }
         echo "retry: 1000\nid: " . $last . "\nevent: ready\ndata: {}\n\n";
         flush();
-        $end = time() + 25;
-        while (time() < $end && !connection_aborted()) {
+        // El servidor integrado de PHP atiende una petición a la vez: ahí se revisa una vez y se suelta
+        $end = time() + (PHP_SAPI === 'cli-server' ? 0 : 25);
+        do {
             foreach ($event->getAfter($last) as $row) {
                 $last = (int) $row['id'];
                 echo 'id: ' . $last . "\nevent: change\ndata: " . json_encode(['resource' => $row['resource'], 'action' => $row['action']]) . "\n\n";
             }
             echo ": sigo aquí\n\n";
             flush();
-            usleep(500000);
-        }
+            usleep($end > time() ? 500000 : 0);
+        } while (time() < $end && !connection_aborted());
     }
 
     private function json($status, $data = null) {
