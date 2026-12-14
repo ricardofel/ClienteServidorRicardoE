@@ -697,7 +697,7 @@ def escribir(ctx, inicio, fin):
     cuenta = {s: sum(r[2] == s for r in resultados) for s in (CUMPLE, FALLA, NO_APLICA, NO_VERIFICABLE)}
     f = lambda d: d.strftime("%d/%m/%Y %H:%M:%S")
     frase = "La solución cumple los ADR vigentes del estilo." if not cuenta[FALLA] else f"Hay {cuenta[FALLA]} comprobaciones que no cumplen."
-    frase += f" Pasaron {cuenta[CUMPLE]} comprobaciones, {cuenta[NO_APLICA]} no aplican y {cuenta[NO_VERIFICABLE]} no se pueden verificar sin usuarios reales." if not ctx["rapido"] else " Fue una corrida rápida: faltan Lighthouse, Spectral y oasdiff."
+    frase += f" Pasaron {cuenta[CUMPLE]} comprobaciones, {cuenta[NO_APLICA]} no aplican. Sin verificar, porque necesitan usuarios reales: {cuenta[NO_VERIFICABLE]}." if not ctx["rapido"] else " Fue una corrida rápida: faltan Lighthouse, Spectral y oasdiff."
     t = ["# Informe de auditoría de los ADR Cliente-Servidor", "", "Sistema de Gestión de Gimnasio", "", "| Dato | Valor |", "|---|---|",
          f"| Inicio | {f(inicio)} (hora de Ecuador) |", f"| Fin | {f(fin)} (hora de Ecuador) |", f"| Integrantes | {ctx['integrantes']} |",
          f"| Versión del código | {version} |", f"| Nodo 1, cliente | {CLIENTE} (Nginx) |", f"| Nodo 2, servidor | {SERVIDOR} (Apache, PHP y PostgreSQL) |", "", "## Resultado", "", frase, "",
