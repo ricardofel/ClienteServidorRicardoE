@@ -5,7 +5,7 @@ Auditoría de los ADR del estilo Cliente-Servidor (CS-001 a CS-006).
 Revisa los dos nodos encendidos y escribe un informe con fecha y hora en docs/auditoria/.
 Cada comprobación sigue la sección "Confirmación" de su ADR. Termina con error si algo no cumple.
 
-Uso, con los nodos arriba:  python auditoria/auditar.py --integrantes "Nombre 1, Nombre 2"
+Uso, con los nodos arriba:  python auditoria/auditar.py --integrante "Nombre completo"
 """
 import argparse, base64, copy, gzip, hashlib, hmac, html, http.client, json, os, re, shutil, subprocess, sys
 import tempfile, threading, time, urllib.parse
@@ -675,6 +675,21 @@ TITULOS = {
     "CS-004": ("Servidor sin estado con tokens de vida corta", "accepted"), "CS-005": ("El servidor es la autoridad de validación", "accepted"),
     "CS-006": ("Inferencia de IA en el servidor", "proposed")
 }
+SESION = [
+    ("¿Qué se usa?", "Usuario y contraseña propios del sistema, más dos tokens. No se usa Google ni otro servicio externo, y tampoco las sesiones de PHP."),
+    ("¿Dónde está la contraseña?", "En la base solo se guarda su huella, hecha con `password_hash` de PHP. La primera cuenta se crea con los datos del archivo `.env`, que no se sube al repositorio."),
+    ("Token de acceso", "Es un JWT firmado con HMAC-SHA256 que dura 10 minutos. El servidor revisa la firma, el vencimiento, quién lo emitió y para quién es. No necesita recordar al usuario ni consultar la base."),
+    ("Token de renovación", "Es un código al azar que dura hasta 8 horas y sirve una sola vez. Al usarlo se entregan dos tokens nuevos. Si alguien usa uno repetido, se cierra esa sesión completa."),
+    ("¿Dónde viajan?", "En cookies HttpOnly, Secure y SameSite. El JavaScript de la página no las puede leer."),
+    ("¿Qué pasa al salir?", "Ya no se puede renovar ni eliminar nada con esos tokens. El de acceso todavía puede leer o guardar hasta que vence, 10 minutos como máximo. CS-004 acepta esa espera."),
+    ("¿Por qué así?", "Porque lo pide CS-004. Como el servidor no guarda sesiones, cualquier copia suya puede atender a cualquier usuario. La prueba de caos lo demuestra."),
+]
+NO_APLICAN = [
+    ("CS-003, sesión en memoria", "El propio documento lo marca como «superseded by CS-004», es decir, reemplazado. Los dos se contradicen: CS-003 guarda la sesión en el servidor y CS-004 lo prohíbe. Se cumple el vigente.", "Que no quede nada de la decisión anterior: ni sesiones de PHP ni afinidad en el nodo cliente."),
+    ("CS-006, inferencia de IA", "Está en «proposed»: todavía no es una decisión aprobada. El documento pide antes un experimento de dos semanas con usuarios. Además trata de un asistente con IA, y el gimnasio no tiene ninguna función de ese tipo.", "Que el sistema no use IA en ningún nodo. Si algún día la usa, habría que cumplirlo."),
+    ("Pruebas Pact, parte de CS-002", "Sirven para comprobar que la app móvil y las empresas socias entienden la API. El gimnasio no tiene ninguna de las dos. El resto de CS-002 sí aplica y cumple.", "Que las respuestas reales de la API coincidan con su contrato, campo por campo."),
+    ("INP y usuarios reales, parte de CS-001", "No es que no aplique: no se puede verificar todavía. Son medidas que salen de visitas reales durante un mes, y el sistema no está publicado.", "La velocidad de carga con Lighthouse, que simula un teléfono."),
+]
 DIFERENCIAS = [
     ("CS-001", "Los ADR describen una tienda en línea, pero el gimnasio no cobra por internet. Por eso no hay carrito ni pantalla de pago pública que medir."),
     ("CS-004", "El ADR deja los tokens en manos de un servidor OAuth 2.0 / OpenID Connect aparte. Aquí los emite el mismo nodo servidor, con una clave que sale de una variable de entorno. Falta la rotación automática de esa clave."),
@@ -699,7 +714,7 @@ def escribir(ctx, inicio, fin):
     frase = "La solución cumple los ADR vigentes del estilo." if not cuenta[FALLA] else f"Hay {cuenta[FALLA]} comprobaciones que no cumplen."
     frase += f" Pasaron {cuenta[CUMPLE]} comprobaciones, {cuenta[NO_APLICA]} no aplican. Sin verificar, porque necesitan usuarios reales: {cuenta[NO_VERIFICABLE]}." if not ctx["rapido"] else " Fue una corrida rápida: faltan Lighthouse, Spectral y oasdiff."
     t = ["# Informe de auditoría de los ADR Cliente-Servidor", "", "Sistema de Gestión de Gimnasio", "", "| Dato | Valor |", "|---|---|",
-         f"| Inicio | {f(inicio)} (hora de Ecuador) |", f"| Fin | {f(fin)} (hora de Ecuador) |", f"| Integrantes | {ctx['integrantes']} |",
+         f"| Inicio | {f(inicio)} (hora de Ecuador) |", f"| Fin | {f(fin)} (hora de Ecuador) |", f"| Integrante | {ctx['integrante']} |",
          f"| Versión del código | {version} |", f"| Nodo 1, cliente | {CLIENTE} (Nginx) |", f"| Nodo 2, servidor | {SERVIDOR} (Apache, PHP y PostgreSQL) |", "", "## Resultado", "", frase, "",
          "| ADR | Decisión | Estado del ADR | Resultado |", "|---|---|---|---|"]
     t += [f"| {a} | {n} | {e} | **{veredicto(a)}** |" for a, (n, e) in TITULOS.items()]
@@ -709,6 +724,9 @@ def escribir(ctx, inicio, fin):
     for a, (n, _) in TITULOS.items():
         t += ["", f"### {a}. {n}", "", "| Hora | Comprobación | Resultado | Evidencia |", "|---|---|---|---|"]
         t += [f"| {h} | {c} | **{e}** | {ev.replace('|', '/').replace(chr(10), ' ')} |" for x, c, e, ev, h in resultados if x == a]
+    t += ["", "## Cómo se inicia sesión", "", "| Pregunta | Respuesta |", "|---|---|"] + [f"| {a} | {b} |" for a, b in SESION]
+    t += ["", "## Por qué hay puntos que no aplican", "", "Un «no aplica» no es una falla. Significa que ese punto no se le puede exigir a este sistema. Igual se revisó algo en cada uno:", "",
+          "| Punto | Por qué | Qué se revisó de todos modos |", "|---|---|---|"] + [f"| {a} | {b} | {d} |" for a, b, d in NO_APLICAN]
     t += ["", "## Diferencias con los ADR", "", "No hacen fallar ninguna confirmación, pero conviene tenerlas claras:", ""] + [f"- **{a}**: {d}" for a, d in DIFERENCIAS]
     t += ["", "## Repetir la auditoría", "", "```", "docker compose up -d --build", "python auditoria/auditar.py", "```", ""]
     carpeta = Path("docs/auditoria")
@@ -723,10 +741,10 @@ def main():
     for s in (sys.stdout, sys.stderr):
         s.reconfigure(encoding="utf-8")
     a = argparse.ArgumentParser()
-    a.add_argument("--integrantes", default="Ricardo E.")
+    a.add_argument("--integrante", default="Ricardo Fabian Espinosa Largo")
     a.add_argument("--rapido", action="store_true", help="omite Lighthouse, Spectral y oasdiff")
     o = a.parse_args()
-    ctx, inicio = {"integrantes": o.integrantes, "rapido": o.rapido}, datetime.now(ECUADOR)
+    ctx, inicio = {"integrante": o.integrante, "rapido": o.rapido}, datetime.now(ECUADOR)
     preparar(ctx)
     try:
         for p in PRUEBAS:
